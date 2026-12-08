@@ -1,36 +1,220 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SnapProof
 
-## Getting Started
+Aplikasi web untuk menangkap screenshot, menghitung SHA-256 dan dHash, lalu
+mendaftarkan hash-nya ke blockchain. Gambar **tidak** disimpan on-chain, tidak
+memakai IPFS, dan tidak membutuhkan backend penyimpanan.
 
-First, run the development server:
+Stack: Next.js 16, TypeScript, Tailwind CSS, ethers.js v6, Solidity, Hardhat 3,
+MetaMask, Polygon Amoy (atau Hardhat lokal untuk pengembangan).
+
+## Cara kerja
+
+1. Pengguna menarik screenshot ke area unggah, memilih file, atau menangkap
+   layar langsung melalui `getDisplayMedia`.
+2. File dibaca sepenuhnya di browser; tidak ada gambar yang dikirim ke server.
+3. Sistem menghitung SHA-256 (identitas utama) dan dHash 64-bit (kemiripan visual).
+4. Hash didaftarkan ke smart contract `SnapProofRegistry`.
+5. Proof link `/proof/<fileHash>` dan QR code dibagikan.
+6. Penerima mengunggah screenshot ke `/verify`; sistem mencocokkan hash on-chain.
+
+Status verifikasi:
+
+| Status | Arti |
+|---|---|
+| `Verified` | SHA-256 file sama persis dengan hash on-chain |
+| `Modified / Re-encoded` | Hash berbeda, tetapi dHash dekat (indikasi kemiripan) |
+| `Unregistered` | Tidak ada proof yang cocok |
+| `Suspicious` | File tidak cocok dengan proof link yang sedang diperiksa |
+
+## Struktur proyek
+
+```text
+snapproof/
+├─ app/
+│  ├─ page.tsx                  # beranda
+│  ├─ capture/page.tsx          # unggah/tangkap layar + registrasi
+│  ├─ verify/                   # verifikasi (client + Suspense)
+│  ├─ proof/[hash]/             # proof link publik
+│  └─ my-proofs/page.tsx        # proof milik wallet
+├─ components/                  # header, wallet, status, copy
+├─ lib/
+│  ├─ hash.ts                   # SHA-256 (Web Crypto)
+│  ├─ dhash.ts                  # dHash 64-bit + Hamming
+│  └─ contract.ts               # ABI, RPC, baca/tulis kontrak
+├─ contracts/SnapProofRegistry.sol
+├─ scripts/
+│  ├─ deploy.ts                 # deploy kontrak
+│  ├─ smoke-test.ts             # uji kontrak in-memory
+│  └─ status.ts                 # diagnostik RPC + kontrak
+├─ hardhat.config.ts
+└─ .env.local.example
+```
+
+## Prasyarat
+
+- Node.js 20.9 atau lebih baru (diuji dengan Node 24).
+- npm.
+- Browser desktop modern (Chrome, Edge, atau Firefox).
+- MetaMask.
+
+Unggah file bekerja di semua browser modern. Tombol **Tangkap layar**
+membutuhkan dukungan `getDisplayMedia`; jika tidak tersedia, gunakan unggah
+file.
+
+## Menjalankan lokal (Hardhat)
+
+### 1. Instal dependensi
+
+```bash
+npm install
+```
+
+### 2. Jalankan node Hardhat
+
+Buka terminal pertama:
+
+```bash
+npm run node:local
+```
+
+Node berjalan di `http://127.0.0.1:8545` dengan chain ID `31337`. Terminal ini
+akan menampilkan daftar akun testing beserta private key-nya.
+
+> Node Hardhat bersifat sementara. Setiap kali dihentikan, seluruh state
+> (termasuk proof) hilang. Deploy ulang setelah node dinyalakan kembali.
+
+### 3. Deploy kontrak
+
+Buka terminal kedua:
+
+```bash
+npm run deploy:local
+```
+
+Salin alamat kontrak yang tercetak ke `.env.local`:
+
+```env
+NEXT_PUBLIC_CONTRACT_ADDRESS=0x...
+```
+
+Jika `.env.local` belum ada, salin dari contoh:
+
+```bash
+copy .env.local.example .env.local
+```
+
+### 4. Jalankan aplikasi
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 5. Siapkan MetaMask untuk Hardhat
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Tambahkan jaringan:
+   - Nama: `Hardhat Local`
+   - RPC URL: `http://127.0.0.1:8545`
+   - Chain ID: `31337`
+   - Simbol: `ETH`
+2. Impor salah satu private key dari output `npm run node:local` (misalnya
+   Account #0) ke MetaMask. Akun ini memiliki 10.000 ETH testing.
+3. Pastikan jaringan aktif adalah `Hardhat Local`.
 
-## Learn More
+**Peringatan:** private key Hardhat adalah key publik yang diketahui. Jangan
+pernah memakainya di jaringan asli atau mengirim aset nyata ke alamat tersebut.
 
-To learn more about Next.js, take a look at the following resources:
+Jika transaksi gagal dengan error nonce setelah node di-restart, buka
+MetaMask → Settings → Advanced → Clear activity tab data, lalu coba lagi.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Menjalankan di Polygon Amoy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Tambahkan jaringan di MetaMask:
+   - Nama: `Polygon Amoy`
+   - RPC: `https://rpc-amoy.polygon.technology`
+   - Chain ID: `80002`
+   - Simbol: `POL`
+   - Explorer: `https://amoy.polygonscan.com`
+2. Ambil POL testnet dari faucet Polygon Amoy.
+3. Isi variabel berikut di `.env.local`:
 
-## Deploy on Vercel
+```env
+NEXT_PUBLIC_CHAIN_ID=80002
+NEXT_PUBLIC_CHAIN_NAME=Polygon Amoy
+NEXT_PUBLIC_RPC_URL=https://rpc-amoy.polygon.technology
+NEXT_PUBLIC_BLOCK_EXPLORER=https://amoy.polygonscan.com
+NEXT_PUBLIC_CONTRACT_ADDRESS=
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+AMOY_RPC_URL=https://rpc-amoy.polygon.technology
+AMOY_PRIVATE_KEY=0xPRIVATE_KEY_WALLET_TESTING
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. Deploy:
+
+```bash
+npm run deploy:amoy
+```
+
+5. Salin alamat kontrak ke `NEXT_PUBLIC_CONTRACT_ADDRESS`, lalu jalankan ulang
+   `npm run dev` atau build ulang.
+
+## Perintah penting
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Menjalankan aplikasi Next.js |
+| `npm run build` | Build produksi |
+| `npm run compile` | Kompilasi kontrak |
+| `npm run node:local` | Node Hardhat lokal |
+| `npm run deploy:local` | Deploy ke node lokal |
+| `npm run deploy:amoy` | Deploy ke Polygon Amoy |
+| `npm run smoke` | Uji kontrak pada jaringan in-memory |
+| `npx tsx scripts/status.ts` | Cek RPC, alamat kontrak, dan jumlah proof |
+
+`npm run smoke` tidak menyentuh node lokal maupun testnet. Script ini menguji
+registrasi, pembacaan proof, penolakan duplikat, dan penolakan hash kosong.
+
+## Alur pengujian manual
+
+1. **File asli** — buka `/capture`, tarik screenshot ke dropzone (atau pilih
+   file), hubungkan wallet, lalu daftarkan. Catat waktu hashing dan konfirmasi
+   transaksi. Tangkap layar langsung hanya opsi tambahan.
+2. **Verifikasi asli** — buka proof link, klik verifikasi, unggah file yang sama.
+   Hasil harus `Verified`.
+3. **File diedit** — ubah satu bagian gambar (misalnya teks) dengan editor,
+   unggah. Hash berubah; hasil bisa `Modified / Re-encoded` atau `Unregistered`
+   tergantung besar perubahan.
+4. **Kompresi ulang** — simpan ulang sebagai JPEG/WebP lalu unggah. Periksa
+   apakah dHash masih mendeteksi kemiripan.
+5. **File tidak terdaftar** — unggah screenshot lain. Hasil harus `Unregistered`.
+6. **Proof link salah** — buka `/verify?proof=<hash-lain>`, unggah file yang
+   valid. Hasil harus `Suspicious`.
+7. **Duplikat** — coba daftarkan file yang sama dua kali. Kontrak harus menolak.
+8. **Jaringan salah** — pindah MetaMask ke jaringan lain, coba daftarkan.
+   Aplikasi harus meminta pindah ke jaringan target.
+
+Catat waktu, gas, dan hasil setiap skenario untuk mengganti angka ilustratif di
+BAB IV laporan.
+
+## Batasan
+
+- Hanya memverifikasi file yang pernah didaftarkan melalui SnapProof. Screenshot
+  yang tidak pernah didaftarkan tidak memiliki proof.
+- Tidak membuktikan kebenaran isi halaman; hanya integritas file dan waktu
+  registrasi.
+- dHash adalah indikator kemiripan, bukan detektor manipulasi yang presisi.
+- Mekanisme first-to-register: pendaftar pertama suatu hash tercatat sebagai
+  pemilik.
+- Alamat wallet bersifat pseudonim, belum identitas legal.
+- Prototipe memakai testnet; belum untuk bukti permanen produksi.
+- `my-proofs` memindai seluruh registry (O(n)); untuk data besar perlu indeks
+  event off-chain atau subgraph.
+
+## Keamanan
+
+- Gambar tidak pernah dikirim ke server; hashing dan capture berjalan di browser.
+- Hanya hash, dHash, alamat, waktu, dan label yang tersimpan on-chain.
+- Label dan hash bersifat publik dan permanen. Jangan menuliskan data pribadi di
+  label.
+- Smart contract belum diaudit. Lakukan audit sebelum penggunaan produksi.

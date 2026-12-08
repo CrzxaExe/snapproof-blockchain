@@ -1,0 +1,46 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_39-0f95b5c1622037fde0c9cd3faffb452b359caf72",
+  "solcVersion": "0.8.39",
+  "solcLongVersion": "0.8.39+commit.ce47f2c8",
+  "compilerType": "solc",
+  "userSourceNameMap": {
+    "contracts/SnapProofRegistry.sol": "project/contracts/SnapProofRegistry.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "osaka",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/SnapProofRegistry.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract SnapProofRegistry {\n    struct Proof {\n        bytes32 fileHash;\n        uint64 dHash;\n        address owner;\n        uint64 registeredAt;\n        string label;\n    }\n\n    mapping(bytes32 => Proof) private _proofs;\n    mapping(bytes32 => bool) private _exists;\n    bytes32[] private _proofIds;\n\n    event ProofRegistered(\n        bytes32 indexed fileHash,\n        address indexed owner,\n        uint64 registeredAt,\n        uint64 dHash,\n        string label\n    );\n\n    error EmptyHash();\n    error ProofAlreadyExists(bytes32 fileHash);\n    error LabelTooLong();\n\n    function register(\n        bytes32 fileHash,\n        uint64 dHash,\n        string calldata label\n    ) external {\n        if (fileHash == bytes32(0)) revert EmptyHash();\n        if (_exists[fileHash]) revert ProofAlreadyExists(fileHash);\n        if (bytes(label).length > 120) revert LabelTooLong();\n\n        _proofs[fileHash] = Proof({\n            fileHash: fileHash,\n            dHash: dHash,\n            owner: msg.sender,\n            registeredAt: uint64(block.timestamp),\n            label: label\n        });\n        _exists[fileHash] = true;\n        _proofIds.push(fileHash);\n\n        emit ProofRegistered(\n            fileHash,\n            msg.sender,\n            uint64(block.timestamp),\n            dHash,\n            label\n        );\n    }\n\n    function getProof(bytes32 fileHash) external view returns (Proof memory) {\n        return _proofs[fileHash];\n    }\n\n    function hasProof(bytes32 fileHash) external view returns (bool) {\n        return _exists[fileHash];\n    }\n\n    function totalProofs() external view returns (uint256) {\n        return _proofIds.length;\n    }\n\n    function proofIdAt(uint256 index) external view returns (bytes32) {\n        return _proofIds[index];\n    }\n}\n"
+      }
+    }
+  }
+}

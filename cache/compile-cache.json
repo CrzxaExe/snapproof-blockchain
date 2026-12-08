@@ -1,0 +1,16 @@
+{
+  "D:\\Projects\\blockchain\\snapproof\\contracts\\SnapProofRegistry.sol": {
+    "jobHash": "solc-0_8_39-0f95b5c1622037fde0c9cd3faffb452b359caf72",
+    "isolated": false,
+    "compilerType": "solc",
+    "artifactPaths": [
+      "D:\\Projects\\blockchain\\snapproof\\artifacts\\contracts\\SnapProofRegistry.sol\\SnapProofRegistry.json"
+    ],
+    "buildInfoPath": "D:\\Projects\\blockchain\\snapproof\\artifacts\\build-info\\solc-0_8_39-0f95b5c1622037fde0c9cd3faffb452b359caf72.json",
+    "buildInfoOutputPath": "D:\\Projects\\blockchain\\snapproof\\artifacts\\build-info\\solc-0_8_39-0f95b5c1622037fde0c9cd3faffb452b359caf72.output.json",
+    "typeFilePath": "D:\\Projects\\blockchain\\snapproof\\artifacts\\contracts\\SnapProofRegistry.sol\\artifacts.d.ts",
+    "wasm": false,
+    "artifactsDirectory": "D:\\Projects\\blockchain\\snapproof\\artifacts",
+    "emitsTypeDeclarations": true
+  }
+}

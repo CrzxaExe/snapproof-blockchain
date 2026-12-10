@@ -128,6 +128,73 @@ pernah memakainya di jaringan asli atau mengirim aset nyata ke alamat tersebut.
 Jika transaksi gagal dengan error nonce setelah node di-restart, buka
 MetaMask → Settings → Advanced → Clear activity tab data, lalu coba lagi.
 
+### 6. Memberi saldo akun MetaMask baru (opsional)
+
+Akun MetaMask yang baru dibuat tidak otomatis memiliki ETH. Di jaringan lokal,
+isi saldonya dari Hardhat Account #0 dengan skrip berikut (node harus berjalan):
+
+```bash
+npm run fund -- 0xALAMAT_AKUN_BARU
+npm run fund -- 0xALAMAT_AKUN_BARU 500
+```
+
+- Argumen pertama adalah alamat tujuan; argumen kedua (opsional) adalah jumlah
+  ETH, default `100`.
+- Skrip hanya mau berjalan pada chain `31337`, sehingga aman dari salah kirim
+  ke testnet/mainnet.
+- Pengirim default adalah Hardhat Account #0. Untuk memakai akun lain, set
+  `HARDHAT_FUNDER_KEY` di `.env.local`.
+- Saldo hasil funding **hilang saat node di-restart**. Jalankan ulang perintah
+  ini setiap kali node dinyalakan kembali.
+
+Untuk perangkat lain di jaringan lokal, arahkan RPC MetaMask ke
+`http://<IP-LAN-laptop-server>:8545` dan jalankan skrip ini di laptop server.
+Skrip memakai `NEXT_PUBLIC_RPC_URL` dari `.env.local`, jadi pastikan nilainya
+masih menunjuk ke node lokal.
+
+## Menjalankan di Ethereum Sepolia (kontrak testnet, app tetap lokal)
+
+Cocok untuk demo: frontend tetap di `http://localhost:3000`, tetapi kontrak dan
+transaksi memakai Sepolia.
+
+1. Siapkan RPC Sepolia (Alchemy/Infura/dll) dan wallet testing yang sudah punya
+   Sepolia ETH.
+2. Tambahkan variabel deploy di `.env.local`:
+
+```env
+SEPOLIA_RPC_URL=https://sepolia.infura.io/v3/YOUR_KEY
+SEPOLIA_PRIVATE_KEY=0xPRIVATE_KEY_WALLET_TESTING
+```
+
+3. Deploy kontrak:
+
+```bash
+npm run deploy:sepolia
+```
+
+4. Ubah `NEXT_PUBLIC_*` di `.env.local` agar app lokal menunjuk ke Sepolia:
+
+```env
+NEXT_PUBLIC_CHAIN_ID=11155111
+NEXT_PUBLIC_CHAIN_NAME=Sepolia
+NEXT_PUBLIC_RPC_URL=https://sepolia.infura.io/v3/YOUR_KEY
+NEXT_PUBLIC_CONTRACT_ADDRESS=0xALAMAT_HASIL_DEPLOY
+NEXT_PUBLIC_BLOCK_EXPLORER=https://sepolia.etherscan.io
+```
+
+5. Restart app:
+
+```bash
+npm run dev
+```
+
+6. Buka `http://localhost:3000`, connect MetaMask. Aplikasi akan meminta
+   pindah/tambah jaringan Sepolia. Registrasi butuh Sepolia ETH; verifikasi
+   publik tetap bisa tanpa wallet.
+
+Catatan: proof link akan berupa `http://localhost:3000/proof/...` sehingga
+hanya bisa dibuka di mesin demo. Untuk link publik, frontend juga perlu di-deploy.
+
 ## Menjalankan di Polygon Amoy
 
 1. Tambahkan jaringan di MetaMask:
@@ -168,8 +235,10 @@ npm run deploy:amoy
 | `npm run compile` | Kompilasi kontrak |
 | `npm run node:local` | Node Hardhat lokal |
 | `npm run deploy:local` | Deploy ke node lokal |
+| `npm run deploy:sepolia` | Deploy ke Ethereum Sepolia |
 | `npm run deploy:amoy` | Deploy ke Polygon Amoy |
 | `npm run smoke` | Uji kontrak pada jaringan in-memory |
+| `npm run fund -- 0xALAMAT [ETH]` | Isi saldo akun pada node lokal |
 | `npx tsx scripts/status.ts` | Cek RPC, alamat kontrak, dan jumlah proof |
 
 `npm run smoke` tidak menyentuh node lokal maupun testnet. Script ini menguji

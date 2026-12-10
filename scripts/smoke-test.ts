@@ -86,6 +86,20 @@ try {
   );
 }
 assert.equal(duplicateRejected, true);
+assert.equal((await registry.getProof(fileHash1)).owner, owner.address);
+assert.equal(await registry.totalProofs(), 2n);
+
+let labelRejected = false;
+try {
+  await registry
+    .connect(owner)
+    .register(ethers.sha256(ethers.toUtf8Bytes("snapproof-label-test")), 1n, "x".repeat(121));
+} catch (error) {
+  labelRejected = true;
+  const message = error instanceof Error ? error.message : String(error);
+  assert.ok(message.includes("LabelTooLong"), `Error label tidak sesuai: ${message}`);
+}
+assert.equal(labelRejected, true);
 assert.equal(await registry.totalProofs(), 2n);
 
 let emptyHashRejected = false;
@@ -105,5 +119,6 @@ console.log("Semua pemeriksaan lulus:");
 console.log("- register dua proof berbeda");
 console.log("- getProof mengembalikan data yang benar");
 console.log("- totalProofs dan proofIdAt konsisten");
-console.log("- registrasi duplikat ditolak");
+console.log("- registrasi duplikat ditolak tanpa mengubah pemilik");
+console.log("- label lebih dari 120 karakter ditolak");
 console.log("- hash kosong ditolak");

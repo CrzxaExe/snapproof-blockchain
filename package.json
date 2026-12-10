@@ -11,8 +11,10 @@
     "compile": "hardhat build",
     "node:local": "hardhat node",
     "deploy:local": "hardhat run scripts/deploy.ts --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.ts --network sepolia",
     "deploy:amoy": "hardhat run scripts/deploy.ts --network amoy",
-    "smoke": "hardhat run scripts/smoke-test.ts"
+    "smoke": "hardhat run scripts/smoke-test.ts",
+    "fund": "tsx scripts/fund.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
